@@ -5,18 +5,13 @@
         "googleapis": "^144.0.0",
         "moment-timezone": "^0.5.45",
         "node-schedule": "^2.1.1",
-        "puppeteer-core": "^24.1.1",
         "qrcode": "^1.5.4",
         "qrcode-terminal": "^0.12.0",
-        "whatsapp-web.js": "^1.24.0"
-    },
-    "engines": {
-        "node": "18.x"
-    },
-    "puppeteer": {
-        "cacheDirectory": "./.cache/puppeteer"
+        "whatsapp-web.js": ""
     },
     "scripts": {
-        "start": "node gerenciadorFutebolBot.js"
+        "start": "pm2 start gerenciadorFutebolBot",
+        "stop": "pm2 stop gerenciadorFutebolBot",
+        "restart": "pm2 restart gerenciadorFutebolBot"
     }
 }

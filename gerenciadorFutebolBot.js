@@ -2,26 +2,25 @@ const express = require('express');
 const schedule = require('node-schedule');
 const { google } = require("googleapis");
 const fs = require("fs");
-const { Client, Buttons, LocalAuth } = require('whatsapp-web.js');
+const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
 const qrcodeBrowser = require('qrcode');
-const FILE_PATH = "listas-bot.json";
+const { authenticate } = require('./api');
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const JOGADORES_FIXOS = process.env.JOGADORES_FIXOS.split(',');
 const ABRIR = process.env.ABRIR;
 const FECHAR = process.env.FECHAR;
 const TAXA_PARTICIPANTE = parseInt(process.env.TAXA_PARTICIPANTE);
 const TAXA_CAMPO = parseInt(process.env.TAXA_CAMPO);
-const GRUPO = process.env.GRUPO
+const GRUPO = process.env.GRUPO;
 const FROM_ADMS = process.env.FROM_ADMS
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const SCOPES = process.env.GOOGLE_SHEET_SCOPES || "https://www.googleapis.com/auth/spreadsheets";
 
-let listaAberta = process.env.LISTA_ABERTA.toLocaleLowerCase() === 'true';
+let adms = [];
+let listaAberta = parseInt(process.env.LISTA_ABERTA);
 let qrCodeData = null;
 let dataPeladaAtual = process.env.DATA_PELADA_ATUAL;
 
@@ -41,25 +40,20 @@ class FutebolEventManager {
         this.listaPrincipal = [...data.listaPrincipal, ...Array(15 - data.listaPrincipal.length).fill(null)];
         this.listaEspera = data.listaEspera || [];
         this.listaPagos = data.listaPagos || [];
+        adms = data.listaAdms || [];
     }
 
     async carregarListasDaPlanilha() {
         try {
-            // Carregar credenciais
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({
-                credentials,
-                scopes: [SCOPES],
-            });
-    
-            const sheets = google.sheets({ version: "v4", auth });
+            const sheets = await authenticate();
     
             // Inicializa as listas com valores padrão
             const data = {
                 listaGoleiros: Array(3).fill(null),
                 listaPrincipal: Array(15).fill(null),
                 listaEspera: [],
-                listaPagos: []
+                listaPagos: [],
+                listaAdms: []
             };
     
             // Tenta carregar os dados de cada aba
@@ -74,6 +68,9 @@ class FutebolEventManager {
                     data[key] = values.map(row => {
                         if (key === 'listaPagos') {
                             return { nome: row[0], tipoPagamento: row[1], dataPagamento: row[2]}
+                        }
+                        if (key === 'listaAdms') {
+                            return { nome: row[0], fixo: row[1], contato: row[2]}
                         }
                         return row[0];
                     }); // Extrai o valor de cada linha
@@ -91,14 +88,7 @@ class FutebolEventManager {
 
     async salvarListasNaPlanilha() {
         try {
-            // Carregar credenciais
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({
-                credentials,
-                scopes: [SCOPES],
-            });
-
-            const sheets = google.sheets({ version: "v4", auth });
+            const sheets = await authenticate();
 
             const data = {
                 listaGoleiros: this.listaGoleiros || [],
@@ -144,10 +134,7 @@ class FutebolEventManager {
         try {
             if (novosPagamentos.length === 0) return;
             
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({ credentials, scopes: [SCOPES] });
-            const sheets = google.sheets({ version: "v4", auth });
-            
+            const sheets = await authenticate();
             const newValues = novosPagamentos.map(pagoPor => [pagoPor.nome, pagoPor.tipoPagamento, pagoPor.dataPagamento]);
             
             await sheets.spreadsheets.values.append({
@@ -281,10 +268,7 @@ class FutebolEventManager {
 
     async informarPagamento(posicao, dataPelada, tipoPagamento) {
         try {
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({ credentials, scopes: [SCOPES] });
-            const sheets = google.sheets({ version: "v4", auth });
-    
+            const sheets = await authenticate();
             const response = await sheets.spreadsheets.values.get({
                 spreadsheetId: SHEET_ID,
                 range: 'resumoCaixa!A2:I',
@@ -407,14 +391,7 @@ class FutebolEventManager {
 
     async resumoCaixa(dataAtual, msgFrom = null) {
         try {
-            // Carregar credenciais
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({
-                credentials,
-                scopes: [SCOPES],
-            });
-    
-            const sheets = google.sheets({ version: "v4", auth });
+            const sheets = await authenticate();
 
             // Buscar dados da planilha
             const response = await sheets.spreadsheets.values.get({
@@ -478,14 +455,7 @@ class FutebolEventManager {
 
     async registrarCaixaNaPlanilha() {
         try {
-            // Carregar credenciais
-            const credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
-            const auth = new google.auth.GoogleAuth({
-                credentials,
-                scopes: [SCOPES],
-            });
-    
-            const sheets = google.sheets({ version: "v4", auth });
+            const sheets = await authenticate();
     
             // Calcular o resumo do caixa
             const totais = {
@@ -569,8 +539,9 @@ class FutebolEventManager {
     }
 
     reiniciarListas() {
+        const fixos = this.listaAdms.filter(adm => parseInt(adm.fixo) === 1).map(adm => adm.nome);
         this.listaGoleiros = Array(3).fill(null);
-        this.listaPrincipal = [...JOGADORES_FIXOS, ...Array(15 - JOGADORES_FIXOS.length).fill(null)];
+        this.listaPrincipal = [...fixos, ...Array(15 - fixos.length).fill(null)];
         this.listaEspera = [];
         console.log("\nListas foram reiniciadas.");
         this.salvarListasNaPlanilha();
@@ -621,21 +592,7 @@ const gerenciador = new FutebolEventManager();
 gerenciador.init();
 
 const client = new Client({
-    authStrategy: new LocalAuth(),
-    puppeteer: {
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--disable-gpu',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-          '--disable-extensions',
-        ],
-        headless: true,
-      },
+    authStrategy: new LocalAuth()
 });
 
 client.on('qr', qr => {
@@ -709,8 +666,7 @@ client.on('message', async msg => {
         "/limpar",
         "/reiniciar",
         "/sortear",
-        "/pg",
-        "/caixa"
+        "/pg"
     ];
 
     if (comandosListas.includes(comando) && args[0]) {
@@ -723,8 +679,13 @@ client.on('message', async msg => {
         return;
     }
 
-    if (comandosAdmins.includes(comando) && FROM_ADMS !== msg.from) {
+    if (comandosAdmins.includes(comando) && !adms.map(adm => adm.contato).includes(`${numero}`)) {
         msg.reply("Apenas administradores podem executar o comando enviado.");
+        return;
+    }
+
+    if (comando === "/caixa" && FROM_ADMS !== msg.from) {
+        msg.reply("Executar comando no grupo de administradores.");
         return;
     }
 
