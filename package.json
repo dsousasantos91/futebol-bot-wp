@@ -1,17 +1,39 @@
 {
-    "dependencies": {
-        "dotenv": "^16.4.7",
-        "express": "^4.18.2",
-        "googleapis": "^144.0.0",
-        "moment-timezone": "^0.5.45",
-        "node-schedule": "^2.1.1",
-        "qrcode": "^1.5.4",
-        "qrcode-terminal": "^0.12.0",
-        "whatsapp-web.js": ""
-    },
-    "scripts": {
-        "start": "pm2 start gerenciadorFutebolBot",
-        "stop": "pm2 stop gerenciadorFutebolBot",
-        "restart": "pm2 restart gerenciadorFutebolBot"
-    }
+  "name": "futebol-bot-wp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bot de WhatsApp para organizar a pelada: listas, sorteio, pagamentos e caixa.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prestart": "npm run build",
+    "start": "pm2 startOrRestart ecosystem.config.cjs",
+    "stop": "pm2 stop futebol-bot",
+    "logs": "pm2 logs futebol-bot"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "baileys": "7.3.1",
+    "croner": "11.2.1",
+    "dotenv": "18.0.10",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4",
+    "qrcode-terminal": "0.12.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "@types/qrcode-terminal": "0.12.2",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
 }

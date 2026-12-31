@@ -1,17 +1,20 @@
 @echo off
-title Reiniciando gerenciadorFutebolBot.js
+chcp 65001 >nul
+cd /d "%~dp0"
+title Futebol Bot
 
-echo Tentando reiniciar o bot...
-pm2 restart gerenciadorFutebolBot.js 2>&1 | findstr /I "not found"
-
-IF %ERRORLEVEL% EQU 0 (
-    echo Processo não encontrado. Iniciando o bot...
-    pm2 start gerenciadorFutebolBot.js --name gerenciadorFutebolBot
-) ELSE (
-    echo Bot reiniciado com sucesso!
+if not exist node_modules (
+    echo Instalando dependências...
+    call npm install || goto erro
 )
 
-pm2 logs gerenciadorFutebolBot
+call npm start || goto erro
+call npm run logs
+goto fim
+
+:erro
 echo.
-echo Pressione qualquer tecla para sair...
-pause >nul
+echo Não foi possível iniciar o bot. Veja a mensagem acima.
+
+:fim
+pause
