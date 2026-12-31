@@ -1,5 +1,7 @@
 *Comandos para Usuários Participantes*
 
+*Seu nome na lista* vem da sua etiqueta de membro. Para definir, abra os dados do grupo, toque no seu nome e adicione a etiqueta. Sem etiqueta, vale o nome do seu perfil.
+
 Utilize os comandos abaixo para gerenciar sua participação:
 
 - *`/add`*
@@ -13,6 +15,12 @@ Utilize os comandos abaixo para gerenciar sua participação:
 
 - *`/rmgol`*
   - Remova-se da lista de goleiros.
+
+- *`/usuario`*
+  - Veja o nome que o bot usa para você.
+
+- *`/ver`*
+  - Veja todas as listas.
 
 
 *Comandos para Administradores do Grupo*
@@ -69,6 +77,14 @@ Utilize os comandos abaixo para gerenciar sua participação:
   /reiniciar
   ```
 
+*Abertura e Fechamento*
+
+- *`/abrir`*
+  - Abra a lista agora, com a data da próxima pelada. Reinicia as listas e avisa o grupo.
+
+- *`/fechar`*
+  - Feche a lista agora, limpe a espera e avise o grupo.
+
 *Sorteio de Times*
 
 - *`/sortear`*
@@ -98,21 +114,10 @@ Utilize os comandos abaixo para gerenciar sua participação:
 *Caixa*
 
 - *`/caixa`*
-  - Consulte o caixa de uma pelada passada ou da pelada atual. *_(Se deseja consultar o caixa de uma palada passada, informar a data do evento)_*
+  - Consulte o caixa de uma pelada passada ou da pelada atual. *_(Se deseja consultar o caixa de uma pelada passada, informar a data do evento)_*
 
   *Exemplo:*
   ```
   /caixa
   /caixa 16/01/2025
   ```
-
-*Visualização de Listas*
-
-- *`/ver`*
-  - Veja todas as listas.
-
-  *Exemplo:*
-  ```
-  /ver
-  ```
-

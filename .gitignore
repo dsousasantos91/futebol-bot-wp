@@ -47,10 +47,6 @@ build/
 .DS_Store
 Thumbs.db
 
-# Package-lock files (optional, depends on your team's workflow)
-package-lock.json
-yarn.lock
-
 # Static file bundlers
 .parcel-cache/
 .next/
@@ -66,3 +62,8 @@ yarn.lock
 .wwebjs_cache
 
 listas-bot.json
+
+# Sessão do WhatsApp e estado do bot
+dados/
+
+_to_delete/
